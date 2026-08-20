@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Machine Learning Visualizer</title>
+<style>
+  :root {
+    --bg: #f5f7fb;
+    --card: #ffffff;
+    --text: #172033;
+    --muted: #5f6b7a;
+    --line: #dfe5ee;
+    --accent: #4f46e5;
+    --accent2: #0ea5e9;
+    --good: #16803c;
+    --bad: #c0392b;
+    --warn: #a16207;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 20px;
+  }
+
+  header {
+    padding: 26px 34px;
+    background: linear-gradient(120deg, #4338ca, #0284c7);
+    color: white;
+  }
+
+  header h1 {
+    margin: 0 0 8px;
+    font-size: clamp(32px, 4vw, 54px);
+    line-height: 1.05;
+  }
+
+  header p {
+    margin: 0;
+    font-size: clamp(18px, 2vw, 26px);
+    opacity: .95;
+  }
+
+  .wrap {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 24px;
+  }
+
+  .pipeline {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(110px,1fr));
+    gap: 10px;
+    margin-bottom: 22px;
+  }
+
+  .pipe {
+    background: white;
+    border: 2px solid var(--line);
+    border-radius: 16px;
+    padding: 14px 10px;
+    text-align: center;
+    font-weight: 800;
+    font-size: 18px;
+    cursor: pointer;
+    transition: transform .15s ease, border-color .15s ease, background .15s ease;
+    user-select: none;
+  }
+
+  .pipe:hover {
+    transform: translateY(-2px);
+    border-color: var(--accent2);
+    background: #f8fbff;
+  }
+
+  .pipe:focus {
+    outline: 4px solid rgba(14,165,233,.18);
+    outline-offset: 2px;
+  }
+
+  .pipe.active {
+    border-color: var(--accent2);
+    box-shadow: 0 0 0 4px rgba(14,165,233,.12);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1.1fr .9fr;
+    gap: 22px;
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 22px;
+    box-shadow: 0 10px 28px rgba(20,35,70,.06);
+  }
+
+  h2 {
+    margin: 0 0 14px;
+    font-size: 30px;
+  }
+
+  h3 {
+    margin: 18px 0 8px;
+    font-size: 24px;
+  }
+
+  .sub {
+    color: var(--muted);
+    margin: 0 0 14px;
+    font-size: 18px;
+  }
+
+  .feature-list {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 12px;
+  }
+
+  label.feature {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border: 2px solid var(--line);
+    border-radius: 14px;
+    padding: 14px;
+    cursor: pointer;
+    font-weight: 700;
+    background: #fbfcff;
+  }
+
+  input[type=checkbox] {
+    width: 24px;
+    height: 24px;
+    accent-color: var(--accent);
+  }
+
+  .controls {
+    display: grid;
+    gap: 14px;
+  }
+
+  .control-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 18px;
+    align-items: center;
+  }
+
+  input[type=range] { width: 100%; }
+
+  button {
+    border: 0;
+    border-radius: 14px;
+    padding: 14px 18px;
+    font-size: 19px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .primary { background: var(--accent); color: white; }
+  .secondary { background: #e9efff; color: #283a8c; }
+  .danger { background: #fdecec; color: #8a1f18; }
+
+  .result {
+    border-radius: 16px;
+    padding: 18px;
+    background: #f8fbff;
+    border: 2px solid #d5e7ff;
+    margin-top: 14px;
+  }
+
+  .big {
+    font-size: 36px;
+    font-weight: 900;
+    margin: 6px 0;
+  }
+
+  .good { color: var(--good); }
+  .bad { color: var(--bad); }
+  .warn { color: var(--warn); }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 17px;
+  }
+
+  th, td {
+    border-bottom: 1px solid var(--line);
+    padding: 10px;
+    text-align: center;
+  }
+
+  th {
+    background: #f3f6fb;
+    position: sticky;
+    top: 0;
+  }
+
+  .table-wrap {
+    max-height: 420px;
+    overflow: auto;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+  }
+
+  .metric-grid {
+    display: grid;
+    grid-template-columns: repeat(3,1fr);
+    gap: 12px;
+    margin-top: 14px;
+  }
+
+  .metric {
+    background: #f8fafc;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 14px;
+    text-align: center;
+  }
+
+  .metric strong {
+    display: block;
+    font-size: 30px;
+  }
+
+  .scenario {
+    display: grid;
+    grid-template-columns: repeat(5,1fr);
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  .scenario button {
+    background: #f0f4ff;
+    color: #24337d;
+    font-size: 16px;
+    padding: 10px;
+  }
+
+  .explain {
+    margin-top: 16px;
+    padding: 16px;
+    background: #fff9e8;
+    border-left: 6px solid #f2b705;
+    border-radius: 12px;
+    font-size: 18px;
+  }
+
+  [id$="Section"] {
+    scroll-margin-top: 20px;
+  }
+
+  footer {
+    color: var(--muted);
+    text-align: center;
+    padding: 28px 16px 36px;
+    font-size: 16px;
+  }
+
+  @media (max-width: 1000px) {
+    .grid { grid-template-columns: 1fr; }
+    .pipeline { grid-template-columns: repeat(2,1fr); }
+    .metric-grid { grid-template-columns: 1fr; }
+    .scenario { grid-template-columns: repeat(2,1fr); }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Machine Learning Visualizer</h1>
+  <p>Features → Training → Model → Prediction → Evaluation</p>
+</header>
+
+<div class="wrap">
+  <div class="pipeline" id="pipeline" aria-label="Machine learning process navigation">
+    <div class="pipe active" role="button" tabindex="0" data-target="datasetSection">1. Dataset</div>
+    <div class="pipe" role="button" tabindex="0" data-target="featuresSection">2. Features</div>
+    <div class="pipe" role="button" tabindex="0" data-target="labelSection">3. Label</div>
+    <div class="pipe" role="button" tabindex="0" data-target="trainSection">4. Train</div>
+    <div class="pipe" role="button" tabindex="0" data-target="modelSection">5. Model</div>
+    <div class="pipe" role="button" tabindex="0" data-target="predictSection">6. Predict</div>
+    <div class="pipe" role="button" tabindex="0" data-target="evaluateSection">7. Evaluate</div>
+  </div>
+
+  <div class="grid">
+    <section class="card" id="datasetSection">
+      <h2>1. Build the Training Data</h2>
+      <p class="sub">The model learns from examples. Change the class balance and see what happens.</p>
+
+      <div class="controls">
+        <div class="control-row">
+          <label><strong>Number of dog examples</strong></label>
+          <span id="dogCountLabel">20</span>
+        </div>
+        <input id="dogCount" type="range" min="2" max="60" value="20" />
+
+        <div class="control-row">
+          <label><strong>Number of cat examples</strong></label>
+          <span id="catCountLabel">20</span>
+        </div>
+        <input id="catCount" type="range" min="2" max="60" value="20" />
+      </div>
+
+      <div class="scenario">
+        <button data-d="20" data-c="20">Balanced</button>
+        <button data-d="50" data-c="5">Dog-heavy</button>
+        <button data-d="5" data-c="50">Cat-heavy</button>
+        <button data-d="8" data-c="8">Small dataset</button>
+        <button data-d="50" data-c="50">Large dataset</button>
+      </div>
+
+      <h3 id="featuresSection">Choose Features</h3>
+      <p class="sub">Features are the clues the model uses.</p>
+      <div class="feature-list">
+        <label class="feature"><input type="checkbox" value="weight" checked> Weight</label>
+        <label class="feature"><input type="checkbox" value="ear" checked> Ear shape</label>
+        <label class="feature"><input type="checkbox" value="tail" checked> Tail length</label>
+        <label class="feature"><input type="checkbox" value="sound"> Sound score</label>
+        <label class="feature"><input type="checkbox" value="color"> Fur colour code</label>
+        <label class="feature"><input type="checkbox" value="id"> Animal ID number</label>
+      </div>
+
+      <div id="labelSection" class="explain" style="margin-top:18px;">
+        <strong>Label:</strong> Animal type (Cat or Dog). The label is the answer the model is trying to predict.
+      </div>
+
+      <div id="trainSection" style="display:flex; gap:12px; flex-wrap:wrap; margin-top:18px;">
+        <button class="primary" id="trainBtn">Train Model</button>
+        <button class="secondary" id="randomizeBtn">Generate New Dataset</button>
+      </div>
+
+      <div class="explain">
+        <strong>Teacher prompt:</strong> Ask, “Does adding more features always make the model better?” Then test it by selecting <em>Animal ID number</em>.
+      </div>
+    </section>
+
+    <section class="card" id="modelSection">
+      <h2>2. Model Performance</h2>
+      <p class="sub">This simple model uses nearest-neighbour classification on the selected features.</p>
+
+      <div id="status" class="result">
+        <strong>Status:</strong>
+        <div class="big">Not trained yet</div>
+        Choose features and click <strong>Train Model</strong>.
+      </div>
+
+      <div class="metric-grid">
+        <div class="metric"><span>Training Accuracy</span><strong id="trainAcc">—</strong></div>
+        <div class="metric"><span>Test Accuracy</span><strong id="testAcc">—</strong></div>
+        <div class="metric"><span>Selected Features</span><strong id="featureCount">3</strong></div>
+      </div>
+
+      <h3>Model Card</h3>
+      <table>
+        <tr><th>Item</th><th>Current model</th></tr>
+        <tr><td>Purpose</td><td>Classify an animal as cat or dog</td></tr>
+        <tr><td>Label</td><td>Animal type</td></tr>
+        <tr><td>Features</td><td id="cardFeatures">Weight, Ear shape, Tail length</td></tr>
+        <tr><td>Training data</td><td id="cardData">20 dogs + 20 cats</td></tr>
+        <tr><td>Limitation</td><td id="cardLimitation">Model has not been evaluated yet.</td></tr>
+      </table>
+    </section>
+
+    <section class="card" id="predictSection">
+      <h2>3. Test a New Animal</h2>
+      <p class="sub">Prediction is different from training. Now give the trained model a new example.</p>
+
+      <div class="controls">
+        <div class="control-row"><label>Weight</label><span id="weightLabel">5.0 kg</span></div>
+        <input id="weight" type="range" min="2" max="15" step="0.1" value="5">
+
+        <div class="control-row"><label>Ear shape score</label><span id="earLabel">0.50</span></div>
+        <input id="ear" type="range" min="0" max="1" step="0.01" value="0.5">
+
+        <div class="control-row"><label>Tail length score</label><span id="tailLabel">0.50</span></div>
+        <input id="tail" type="range" min="0" max="1" step="0.01" value="0.5">
+
+        <div class="control-row"><label>Sound score</label><span id="soundLabel">0.50</span></div>
+        <input id="sound" type="range" min="0" max="1" step="0.01" value="0.5">
+
+        <div class="control-row"><label>Fur colour code</label><span id="colorLabel">0.50</span></div>
+        <input id="color" type="range" min="0" max="1" step="0.01" value="0.5">
+
+        <div class="control-row"><label>Animal ID number</label><span id="idLabel">50</span></div>
+        <input id="id" type="range" min="1" max="100" step="1" value="50">
+      </div>
+
+      <button class="primary" id="predictBtn" style="margin-top:16px;">Predict</button>
+
+      <div id="prediction" class="result">
+        <strong>Prediction:</strong>
+        <div class="big">—</div>
+      </div>
+
+      <div class="explain">
+        <strong>Teacher prompt:</strong> Change only one feature at a time. Ask students which input causes the prediction to switch.
+      </div>
+    </section>
+
+    <section class="card" id="evaluateSection">
+      <h2>4. Inspect the Data</h2>
+      <p class="sub">Students can see that machine learning starts with ordinary examples, not magic.</p>
+      <div class="table-wrap">
+        <table id="dataTable">
+          <thead>
+            <tr>
+              <th>Type</th>
+              <th>Weight</th>
+              <th>Ear</th>
+              <th>Tail</th>
+              <th>Sound</th>
+              <th>Colour</th>
+              <th>ID</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="explain">
+        <strong>Challenge question:</strong> If one class has far more examples than the other, what could happen to the model’s predictions?
+      </div>
+    </section>
+  </div>
+</div>
+
+<footer>
+  Designed for classroom demonstration. No internet connection required after the file is loaded.
+</footer>
+
+<script>
+const featureNames = {
+  weight: "Weight",
+  ear: "Ear shape",
+  tail: "Tail length",
+  sound: "Sound score",
+  color: "Fur colour code",
+  id: "Animal ID number"
+};
+
+let trainingData = [];
+let testData = [];
+let selected = ["weight","ear","tail"];
+let trained = false;
+
+function randNormal(mean, sd) {
+  let u = 0, v = 0;
+  while(u === 0) u = Math.random();
+  while(v === 0) v = Math.random();
+  return mean + sd * Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+}
+function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+
+function makeAnimal(type, id) {
+  if (type === "dog") {
+    return {
+      type,
+      weight: clamp(randNormal(9.0, 2.2), 2, 15),
+      ear: clamp(randNormal(0.72, 0.18), 0, 1),
+      tail: clamp(randNormal(0.72, 0.18), 0, 1),
+      sound: clamp(randNormal(0.78, 0.15), 0, 1),
+      color: Math.random(),
+      id
+    };
+  }
+  return {
+    type,
+    weight: clamp(randNormal(5.0, 1.4), 2, 15),
+    ear: clamp(randNormal(0.30, 0.18), 0, 1),
+    tail: clamp(randNormal(0.42, 0.18), 0, 1),
+    sound: clamp(randNormal(0.26, 0.15), 0, 1),
+    color: Math.random(),
+    id
+  };
+}
+
+function generateData() {
+  const dogs = +document.getElementById("dogCount").value;
+  const cats = +document.getElementById("catCount").value;
+
+  trainingData = [];
+  let id = 1;
+  for (let i=0;i<dogs;i++) trainingData.push(makeAnimal("dog", id++));
+  for (let i=0;i<cats;i++) trainingData.push(makeAnimal("cat", id++));
+
+  testData = [];
+  for (let i=0;i<30;i++) testData.push(makeAnimal("dog", 1000+i));
+  for (let i=0;i<30;i++) testData.push(makeAnimal("cat", 2000+i));
+
+  trained = false;
+  renderTable();
+  updateLabels();
+  document.getElementById("status").innerHTML =
+    '<strong>Status:</strong><div class="big">Dataset ready</div>Click <strong>Train Model</strong>.';
+  document.getElementById("trainAcc").textContent = "—";
+  document.getElementById("testAcc").textContent = "—";
+  document.getElementById("prediction").innerHTML =
+    '<strong>Prediction:</strong><div class="big">—</div>';
+}
+
+function normalizeValue(item, feature) {
+  if (feature === "weight") return (item.weight - 2) / 13;
+  if (feature === "id") return (item.id % 100) / 100;
+  return item[feature];
+}
+
+function distance(a,b) {
+  let sum = 0;
+  selected.forEach(f => {
+    const d = normalizeValue(a,f)-normalizeValue(b,f);
+    sum += d*d;
+  });
+  return Math.sqrt(sum);
+}
+
+function predict(item) {
+  if (!trained || selected.length === 0) return null;
+  let best = null;
+  let bestDist = Infinity;
+  for (const row of trainingData) {
+    const d = distance(item,row);
+    if (d < bestDist) {
+      bestDist = d;
+      best = row;
+    }
+  }
+  return {type: best.type, distance: bestDist};
+}
+
+function accuracy(data) {
+  if (!trained) return 0;
+  let correct = 0;
+  for (const item of data) {
+    const p = predict(item);
+    if (p && p.type === item.type) correct++;
+  }
+  return 100 * correct / data.length;
+}
+
+function train() {
+  selected = [...document.querySelectorAll('input[type=checkbox]:checked')].map(x => x.value);
+  if (selected.length === 0) {
+    document.getElementById("status").innerHTML =
+      '<strong>Status:</strong><div class="big bad">No features selected</div>Select at least one feature.';
+    return;
+  }
+  trained = true;
+
+  const tr = accuracy(trainingData);
+  const te = accuracy(testData);
+
+  document.getElementById("trainAcc").textContent = tr.toFixed(0) + "%";
+  document.getElementById("testAcc").textContent = te.toFixed(0) + "%";
+  document.getElementById("featureCount").textContent = selected.length;
+  document.getElementById("cardFeatures").textContent = selected.map(f=>featureNames[f]).join(", ");
+  document.getElementById("cardData").textContent =
+    document.getElementById("dogCount").value + " dogs + " +
+    document.getElementById("catCount").value + " cats";
+
+  let limitation = "";
+  const dogN = +document.getElementById("dogCount").value;
+  const catN = +document.getElementById("catCount").value;
+
+  if (Math.max(dogN,catN) >= 5*Math.min(dogN,catN)) {
+    limitation = "Training data is strongly imbalanced. Predictions may favour the larger class.";
+  } else if (selected.includes("id") || selected.includes("color")) {
+    limitation = "The model includes at least one weak or irrelevant feature. Test accuracy may fall.";
+  } else if (trainingData.length < 20) {
+    limitation = "The training dataset is small, so performance may vary considerably.";
+  } else {
+    limitation = "This is a simplified classroom model and may fail on unusual animals.";
+  }
+  document.getElementById("cardLimitation").textContent = limitation;
+
+  const cls = te >= 80 ? "good" : te >= 65 ? "warn" : "bad";
+  document.getElementById("status").innerHTML =
+    '<strong>Status:</strong><div class="big '+cls+'">Model trained</div>' +
+    'Test accuracy: <strong>'+te.toFixed(0)+'%</strong>. Compare this with the training accuracy.';
+}
+
+function renderTable() {
+  const tbody = document.querySelector("#dataTable tbody");
+  tbody.innerHTML = "";
+  trainingData.slice(0,70).forEach(r => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td><strong>${r.type === "dog" ? "Dog" : "Cat"}</strong></td>
+      <td>${r.weight.toFixed(1)}</td>
+      <td>${r.ear.toFixed(2)}</td>
+      <td>${r.tail.toFixed(2)}</td>
+      <td>${r.sound.toFixed(2)}</td>
+      <td>${r.color.toFixed(2)}</td>
+      <td>${r.id}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function updateLabels() {
+  document.getElementById("dogCountLabel").textContent = document.getElementById("dogCount").value;
+  document.getElementById("catCountLabel").textContent = document.getElementById("catCount").value;
+  ["weight","ear","tail","sound","color","id"].forEach(id => {
+    const el = document.getElementById(id);
+    const label = document.getElementById(id+"Label");
+    if (!label) return;
+    let v = el.value;
+    if (id === "weight") v = (+v).toFixed(1) + " kg";
+    else if (id !== "id") v = (+v).toFixed(2);
+    label.textContent = v;
+  });
+}
+
+function runPrediction() {
+  if (!trained) {
+    document.getElementById("prediction").innerHTML =
+      '<strong>Prediction:</strong><div class="big bad">Train first</div>';
+    return;
+  }
+  const item = {
+    weight:+document.getElementById("weight").value,
+    ear:+document.getElementById("ear").value,
+    tail:+document.getElementById("tail").value,
+    sound:+document.getElementById("sound").value,
+    color:+document.getElementById("color").value,
+    id:+document.getElementById("id").value
+  };
+  const p = predict(item);
+  const label = p.type === "dog" ? "DOG" : "CAT";
+  const confidenceHint = Math.max(50, Math.min(98, 98 - p.distance*70));
+  document.getElementById("prediction").innerHTML =
+    '<strong>Prediction:</strong><div class="big">'+label+'</div>' +
+    'Approximate confidence indicator: <strong>'+confidenceHint.toFixed(0)+'%</strong><br>' +
+    '<span style="color:#5f6b7a;font-size:16px">This indicator is for classroom illustration only.</span>';
+}
+
+document.getElementById("trainBtn").addEventListener("click", train);
+document.getElementById("randomizeBtn").addEventListener("click", generateData);
+document.getElementById("predictBtn").addEventListener("click", runPrediction);
+
+document.querySelectorAll('input[type=range]').forEach(x => x.addEventListener("input", updateLabels));
+document.querySelectorAll('input[type=checkbox]').forEach(x => x.addEventListener("change", () => {
+  selected = [...document.querySelectorAll('input[type=checkbox]:checked')].map(x => x.value);
+  document.getElementById("featureCount").textContent = selected.length;
+  document.getElementById("cardFeatures").textContent = selected.length ? selected.map(f=>featureNames[f]).join(", ") : "None";
+}));
+
+document.querySelectorAll(".scenario button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.getElementById("dogCount").value = btn.dataset.d;
+    document.getElementById("catCount").value = btn.dataset.c;
+    generateData();
+  });
+});
+
+// Clickable process navigation
+const pipeButtons = [...document.querySelectorAll(".pipe")];
+
+function goToStage(pipe) {
+  const target = document.getElementById(pipe.dataset.target);
+  if (!target) return;
+  target.scrollIntoView({behavior: "smooth", block: "start"});
+  pipeButtons.forEach(p => p.classList.remove("active"));
+  pipe.classList.add("active");
+}
+
+pipeButtons.forEach(pipe => {
+  pipe.addEventListener("click", () => goToStage(pipe));
+  pipe.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      goToStage(pipe);
+    }
+  });
+});
+
+// Highlight the stage currently visible on screen
+const stageTargets = pipeButtons
+  .map(pipe => ({pipe, target: document.getElementById(pipe.dataset.target)}))
+  .filter(x => x.target);
+
+const observer = new IntersectionObserver((entries) => {
+  const visible = entries
+    .filter(entry => entry.isIntersecting)
+    .sort((a,b) => b.intersectionRatio - a.intersectionRatio);
+  if (!visible.length) return;
+
+  const current = stageTargets.find(x => x.target === visible[0].target);
+  if (current) {
+    pipeButtons.forEach(p => p.classList.remove("active"));
+    current.pipe.classList.add("active");
+  }
+}, {rootMargin: "-20% 0px -55% 0px", threshold: [0.05, 0.25, 0.5]});
+
+stageTargets.forEach(x => observer.observe(x.target));
+
+generateData();
+</script>
+</body>
+</html>
